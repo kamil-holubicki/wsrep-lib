@@ -249,6 +249,7 @@ namespace wsrep
             static const int prepare = (1 << 7);
             static const int snapshot = (1 << 8);
             static const int implicit_deps = (1 << 9);
+            static const int skip_binlog = (1 << 10);
         };
 
         /**
@@ -460,6 +461,11 @@ namespace wsrep
     static inline bool is_native(int flags)
     {
         return (flags & wsrep::provider::flag::native);
+    }
+
+    static inline bool skips_binlog(int flags)
+    {
+        return (flags & wsrep::provider::flag::skip_binlog);
     }
 }
 

@@ -138,7 +138,10 @@ namespace
                         WSREP_FLAG_SNAPSHOT) |
                 map_one(flags,
                         provider::flag::implicit_deps,
-                        WSREP_FLAG_IMPLICIT_DEPS));
+                        WSREP_FLAG_IMPLICIT_DEPS) |
+                map_one(flags,
+                        provider::flag::skip_binlog,
+                        WSREP_FLAG_SKIP_BINLOG));
     }
 
     int map_flags_from_native(uint32_t flags)
@@ -169,7 +172,10 @@ namespace
                         provider::flag::snapshot) |
                 map_one(flags,
                         WSREP_FLAG_IMPLICIT_DEPS,
-                        provider::flag::implicit_deps));
+                        provider::flag::implicit_deps)|
+                map_one(flags,
+                        WSREP_FLAG_SKIP_BINLOG,
+                        provider::flag::skip_binlog));
     }
 
     class mutable_ws_handle

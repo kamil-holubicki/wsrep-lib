@@ -117,7 +117,7 @@ wsrep::transaction::~transaction()
 }
 
 int wsrep::transaction::start_transaction(
-    const wsrep::transaction_id& id)
+    const wsrep::transaction_id& id, int extra_flags)
 {
     debug_log_state("start_transaction enter");
     assert(active() == false);
@@ -127,7 +127,7 @@ int wsrep::transaction::start_transaction(
     state_ = s_executing;
     state_hist_.clear();
     ws_handle_ = wsrep::ws_handle(id);
-    flags(wsrep::provider::flag::start_transaction);
+    flags(extra_flags | wsrep::provider::flag::start_transaction);
     switch (client_state_.mode())
     {
     case wsrep::client_state::m_high_priority:

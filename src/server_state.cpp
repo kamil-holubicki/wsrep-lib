@@ -362,7 +362,7 @@ static int apply_write_set(wsrep::server_state& server_state,
                              ws_meta,
                              data);
     }
-    else if (ws_meta.flags() == 0)
+    else if ((ws_meta.flags() & ~wsrep::provider::flag::skip_binlog) == 0)
     {
         wsrep::high_priority_service* sa(
             server_state.find_streaming_applier(

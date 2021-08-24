@@ -132,7 +132,7 @@ namespace wsrep
         bool implicit_deps() const { return implicit_deps_; }
         void implicit_deps(bool implicit) { implicit_deps_ = implicit; }
 
-        int start_transaction(const wsrep::transaction_id& id);
+        int start_transaction(const wsrep::transaction_id& id, int extra_flags = 0);
 
         int start_transaction(const wsrep::ws_handle& ws_handle,
                               const wsrep::ws_meta& ws_meta);

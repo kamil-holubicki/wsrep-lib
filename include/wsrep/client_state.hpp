@@ -279,11 +279,11 @@ namespace wsrep
          *       - Register the transaction on server level for bookkeeping
          *       - Isolation levels? Or part of the transaction?
          */
-        int start_transaction(const wsrep::transaction_id& id)
+        int start_transaction(const wsrep::transaction_id& id, int flags = 0)
         {
             wsrep::unique_lock<wsrep::mutex> lock(mutex_);
             assert(state_ == s_exec);
-            return transaction_.start_transaction(id);
+            return transaction_.start_transaction(id, flags);
         }
 
         /**
