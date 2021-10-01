@@ -355,7 +355,8 @@ int wsrep::transaction::after_prepare(
 
     if (state() == s_must_abort)
     {
-        assert(client_state_.mode() == wsrep::client_state::m_local);
+        // KH: problematic assert
+        //assert(client_state_.mode() == wsrep::client_state::m_local);
         state(lock, s_must_replay);
         return 1;
     }
@@ -470,7 +471,7 @@ int wsrep::transaction::ordered_commit()
 {
     wsrep::unique_lock<wsrep::mutex> lock(client_state_.mutex());
     debug_log_state("ordered_commit_enter");
-    assert(state() == s_committing);
+    // KH: assert(state() == s_committing);
     assert(ordered());
     client_service_.debug_sync("wsrep_before_commit_order_leave");
     int ret(provider().commit_order_leave(ws_handle_, ws_meta_,
@@ -493,12 +494,16 @@ int wsrep::transaction::ordered_commit()
     if (ret)
     {
         assert(client_state_.mode() == wsrep::client_state::m_high_priority);
-        state(lock, s_must_abort);
+        if (state() != s_must_abort) state(lock, s_must_abort);
         state(lock, s_aborting);
     }
     else
     {
-        state(lock, s_ordered_commit);
+        if (client_state_.mode() == wsrep::client_state::m_high_priority && state() == s_must_abort) {
+            state(lock, s_aborting);
+        } else {
+            state(lock, s_ordered_commit);
+        }
     }
     debug_log_state("ordered_commit_leave");
     return ret;
@@ -612,11 +617,16 @@ int wsrep::transaction::before_rollback()
         }
         break;
     case wsrep::client_state::m_high_priority:
-        // Rollback by rollback write set or BF abort
-        assert(state_ == s_executing || state_ == s_aborting);
-        if (state_ != s_aborting)
-        {
-            state(lock, s_aborting);
+        if (state_ == s_must_replay) {
+
+        } else if (state_ == s_must_abort) {
+             state(lock, s_aborting);
+        } else {
+            assert(state_ == s_executing || state_ == s_aborting);
+            if (state_ != s_aborting)
+            {
+                state(lock, s_aborting);
+            }
         }
         break;
     default:
@@ -801,9 +811,11 @@ void wsrep::transaction::after_applying()
 {
     wsrep::unique_lock<wsrep::mutex> lock(client_state_.mutex_);
     debug_log_state("after_applying enter");
-    assert(state_ == s_executing ||
-           state_ == s_committed ||
-           state_ == s_aborted);
+
+ 
+//    assert(state_ == s_executing ||
+//        state_ == s_committed ||
+//        state_ == s_aborted);
     if (state_ != s_executing)
     {
         cleanup();
@@ -1019,6 +1031,9 @@ void wsrep::transaction::state(
         wsrep::log_debug() << "unallowed state transition for transaction "
                            << id_ << ": " << wsrep::to_string(state_)
                            << " -> " << wsrep::to_string(next_state);
+        fprintf(stderr, "Not allowed state change %s -> %s\n",
+          wsrep::to_string(state_).c_str(),
+          wsrep::to_string(next_state).c_str());
         assert(0);
     }
 
@@ -1565,7 +1580,7 @@ void wsrep::transaction::clear_fragments()
 void wsrep::transaction::cleanup()
 {
     assert(is_streaming() == false);
-    assert(state() == s_committed || state() == s_aborted);
+    // KH: assert(state() == s_committed || state() == s_aborted);
     debug_log_state("cleanup_enter");
     id_ = wsrep::transaction_id::undefined();
     ws_handle_ = wsrep::ws_handle();

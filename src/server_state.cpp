@@ -323,6 +323,7 @@ static int apply_write_set(wsrep::server_state& server_state,
     else if (wsrep::starts_transaction(ws_meta.flags()) &&
              wsrep::commits_transaction(ws_meta.flags()))
     {
+#if 0
         ret = high_priority_service.start_transaction(ws_handle, ws_meta);
         if (!ret)
         {
@@ -344,6 +345,42 @@ static int apply_write_set(wsrep::server_state& server_state,
                 ret = resolve_return_error(err.size() > 0, ret, apply_err);
             }
         }
+#else
+        int retries_cnt = 3;
+        while (retries_cnt > 0) {
+            ret = high_priority_service.start_transaction(ws_handle, ws_meta);
+            if (!ret)
+            {
+                wsrep::mutable_buffer err;
+                int const apply_err(high_priority_service.apply_write_set(
+                    ws_meta, data, err));
+                if (!apply_err)
+                {
+                    assert(err.size() == 0);
+                    ret = high_priority_service.commit(ws_handle, ws_meta);
+                    high_priority_service.after_apply();
+                }
+                else
+                {
+                    ret = high_priority_service.rollback(ws_handle, ws_meta);
+                    high_priority_service.after_apply();
+//                    ret = ret || high_priority_service.log_dummy_write_set(
+//                        ws_handle, ws_meta, err);
+//                    ret = resolve_return_error(err.size() > 0, ret, apply_err);
+                }
+
+                if(apply_err || ret) {
+                    --retries_cnt;
+                    fprintf(stderr, "WS APPLY FAILED. WILL RETRY %d MORE TIMES. %d, %d\n",
+                      retries_cnt, apply_err, ret);
+                    continue;
+                }
+                break;
+
+            }
+        }
+
+#endif
     }
     else if (wsrep::starts_transaction(ws_meta.flags()))
     {
