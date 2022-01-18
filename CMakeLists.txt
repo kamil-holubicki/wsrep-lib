@@ -144,6 +144,9 @@ if (WSREP_LIB_WITH_COVERAGE)
   set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fprofile-arcs -ftest-coverage")
 endif()
 
+# wsrep-lib is 3rd party component. We will not touch fallthrough problem.
+remove_compile_flags(-Wimplicit-fallthrough=5)
+
 add_custom_target(coverage_report
   lcov --base-directory ${CMAKE_CURRENT_SOURCE_DIR} --capture --directory ${CMAKE_CURRENT_BINARY_DIR} --output lcov.info --no-external --quiet
   COMMAND genhtml --output-directory coverage_report lcov.info)
