@@ -750,7 +750,8 @@ try
         wsrep::log_info() << "Recovered position from storage: " << gtid;
 
         lock.lock();
-        if (gtid.seqno() >= connected_gtid().seqno())
+        // KH:
+        // if (gtid.seqno() >= connected_gtid().seqno())
         {
             /* Now the node has all the data the cluster has: part in
              * storage, part in replication event queue. */
