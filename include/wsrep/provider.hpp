@@ -324,6 +324,7 @@ namespace wsrep
         virtual int resync() = 0;
 
         virtual wsrep::seqno pause() = 0;
+        virtual wsrep::seqno try_pause() = 0;
         virtual int resume() = 0;
 
         // Applier interface
