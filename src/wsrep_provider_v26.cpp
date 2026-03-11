@@ -964,7 +964,10 @@ int wsrep::wsrep_provider_v26::desync()
 {
     return (wsrep_->desync(wsrep_) != WSREP_OK);
 }
-
+wsrep::seqno wsrep::wsrep_provider_v26::try_desync_and_pause()
+{
+    return wsrep::seqno(wsrep_->try_desync_and_pause(wsrep_));
+}
 int wsrep::wsrep_provider_v26::resync()
 {
     return (wsrep_->resync(wsrep_) != WSREP_OK);
@@ -973,13 +976,6 @@ int wsrep::wsrep_provider_v26::resync()
 wsrep::seqno wsrep::wsrep_provider_v26::pause()
 {
     return wsrep::seqno(wsrep_->pause(wsrep_));
-}
-
-wsrep::seqno wsrep::wsrep_provider_v26::try_pause()
-{
-    return (wsrep_ && wsrep_->try_pause)
-               ? wsrep::seqno(wsrep_->try_pause(wsrep_))
-               : wsrep::seqno::undefined();
 }
 
 int wsrep::wsrep_provider_v26::resume()

@@ -638,6 +638,39 @@ wsrep::seqno wsrep::server_state::desync_and_pause()
     return ret;
 }
 
+
+wsrep::seqno wsrep::server_state::try_desync_and_pause() {
+    wsrep::unique_lock<wsrep::mutex> lock(mutex_);
+    if (!pause_seqno_.is_undefined()) {
+        wsrep::log_info() << "Provider already paused at: " << pause_seqno_;
+        return pause_seqno_;
+    }
+
+    if (state(lock) != s_synced) {
+        wsrep::log_info() << "Cannot pause: server not in synced state";
+        return wsrep::seqno::undefined();
+    }
+
+    while (pause_count_ > 0) {
+        cond_.wait(lock);
+        if (!pause_seqno_.is_undefined()) {
+            wsrep::log_info() << "Provider already paused at: " << pause_seqno_;
+            return pause_seqno_;
+        }
+    }
+
+    wsrep::seqno result = provider().try_desync_and_pause();
+    if (result.is_undefined()) {
+        return wsrep::seqno::undefined();
+    }
+    ++desync_count_;
+    ++pause_count_;
+    pause_seqno_ = result;
+
+    return result;
+}
+
+
 /*
   In try_desync_and_pause function instead of calling
   server_state::pause/try_pause we have merged 2 functions into one and added
@@ -649,71 +682,6 @@ wsrep::seqno wsrep::server_state::desync_and_pause()
   resume_and_resync function) and return undefined seqno to indicate failure.
   If try_pause is successful then we return the pause seqno as before.
 */
-wsrep::seqno wsrep::server_state::try_desync_and_pause()
-{
-    wsrep::log_info()
-        << "Attempting to desync and pause the provider (non-blocking)";
-
-    wsrep::unique_lock<wsrep::mutex> lock(mutex_);
-
-    if (!pause_seqno_.is_undefined())
-    {
-        wsrep::log_info() << "Provider already paused at: " << pause_seqno_;
-        return pause_seqno_;
-    }
-
-    if (state(lock) != s_synced)
-    {
-        wsrep::log_info() << "Cannot pause: server not in synced state";
-        return wsrep::seqno::undefined();
-    }
-
-    while (pause_count_ > 0)
-    {
-        cond_.wait(lock);
-        if (!pause_seqno_.is_undefined())
-        {
-            wsrep::log_info() << "Provider already paused at: " << pause_seqno_;
-            return pause_seqno_;
-        }
-    }
-
-    ++pause_count_;
-    assert(pause_seqno_.is_undefined());
-    lock.unlock();
-
-    // Desync may fail transiently; tolerate if we can pause.
-    bool const desync_successful(desync() == 0);
-    if (!desync_successful)
-    {
-        WSREP_LOG_DEBUG(wsrep::log::debug_log_level(),
-                        wsrep::log::debug_level_server_state,
-                        "Failed to desync server before try_pause");
-    }
-
-    wsrep::seqno ret(provider().try_pause());
-
-    lock.lock();
-    if (ret.get() < 0)
-    {
-        --pause_count_;
-        cond_.notify_all(); // Not sure this is needed since we never paused.
-        lock.unlock();
-
-        if (desync_successful)
-        {
-            resync();
-        }
-        return wsrep::seqno::undefined();
-    }
-
-    pause_seqno_ = ret;
-    desynced_on_pause_ = desync_successful;
-    lock.unlock();
-
-    wsrep::log_info() << "Provider paused at: " << ret;
-    return ret;
-}
 
 wsrep::seqno wsrep::server_state::try_desync_and_pause(unsigned long timeout_ms)
 {
